@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      # host:container — visiting localhost:8501 on your machine reaches port 8501 inside the container
+      - "8501:8501"
+    volumes:
+      # Mount source code so edits on your machine are immediately visible inside the container
+      - .:/app
+      # Keep Python's compiled cache inside the container, not on your host
+      - /app/__pycache__
+    environment:
+      # Poll for file changes — required on macOS where Docker can't use inotify
+      - STREAMLIT_SERVER_FILE_WATCHER_TYPE=poll
+      - STREAMLIT_SERVER_RUN_ON_SAVE=true
