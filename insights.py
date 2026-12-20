@@ -1,20 +1,15 @@
 import streamlit as st
 import plotly.express as px
 import pandas as pd
-import os
 
 def show_brand_header():
     st.markdown("""
         <style>
-        .main-header { font-size: 55px !important; font-weight: 800; color: #1E3A8A; text-align: center; margin-top: -50px; }
+        .block-container { padding-top: 1rem !important; }
+        .main-header { font-size: 55px !important; font-weight: 800; color: #1E3A8A; text-align: center; margin: 0; }
         .sub-header { font-size: 22px !important; color: #4B5563; text-align: center; }
         </style>
     """, unsafe_allow_html=True)
-
-    _, cent_co, _ = st.columns(3)
-    with cent_co:
-        if os.path.exists("logo.png"):
-            st.image("logo.png", width=220)
 
     st.markdown('<p class="main-header">Refrige</p>', unsafe_allow_html=True)
     st.markdown('<p class="sub-header">Smart AI Kitchen Management</p>', unsafe_allow_html=True)
