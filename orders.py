@@ -29,8 +29,8 @@ def show_orders_page(run_query):
     if not inv_df.empty:
         st.subheader("🚀 AI Next Order Recommendations")
         
-        # AI Logic: Offices get a bigger buffer (3x threshold) than private homes (1.5x)
-        multiplier = 3 if st.session_state.get('user_type') == "Company / Office" else 1.5
+        # AI Logic: this is an office app, so use the bigger buffer (3x threshold)
+        multiplier = 3
         
         # Filter items where current stock is at or below the minimum threshold
         to_order = inv_df[inv_df['current_qty'] <= inv_df['min_threshold']].copy()
