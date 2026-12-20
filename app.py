@@ -3,7 +3,6 @@ import sqlite3
 import pandas as pd
 import os
 
-from home import show_home_page
 from inventory import show_inventory_page
 from orders import show_orders_page
 from insights import show_insights_page
@@ -53,19 +52,10 @@ with st.sidebar:
         st.image("logo.png", width=120)
     st.title("Refrige HQ")
     st.write("---")
-    page = st.radio("Navigate to:", ["Home", "Inventory", "Orders", "Insights"], key="main_nav_menu")
-    
-    if 'user_name' in st.session_state:
-        st.write("---")
-        st.caption(f"Logged in as: {st.session_state['user_name']}")
-        if st.button("Log Out"):
-            st.session_state.clear()
-            st.rerun()
+    page = st.radio("Navigate to:", ["Insights", "Inventory", "Orders"], key="main_nav_menu")
 
 # --- ROUTING ---
-if page == "Home":
-    show_home_page()
-elif page == "Inventory":
+if page == "Inventory":
     show_inventory_page(run_query)
 elif page == "Orders":
     show_orders_page(run_query)

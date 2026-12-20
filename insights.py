@@ -2,7 +2,21 @@ import streamlit as st
 import plotly.express as px
 import pandas as pd
 
+def show_brand_header():
+    st.markdown("""
+        <style>
+        .block-container { padding-top: 1rem !important; }
+        .main-header { font-size: 55px !important; font-weight: 800; color: #1E3A8A; text-align: center; margin: 0; }
+        .sub-header { font-size: 22px !important; color: #4B5563; text-align: center; }
+        </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown('<p class="main-header">Refrige</p>', unsafe_allow_html=True)
+    st.markdown('<p class="sub-header">Smart AI Kitchen Management</p>', unsafe_allow_html=True)
+    st.divider()
+
 def show_insights_page(run_query):
+    show_brand_header()
     # --- 1. DATABASE SAFETY CHECK ---
     # Ensure the orders table exists before we try to query it
     run_query('''
