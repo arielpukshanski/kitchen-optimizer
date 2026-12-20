@@ -11,6 +11,25 @@ from insights import show_insights_page
 # --- CONFIG ---
 st.set_page_config(page_title="Refrige | AI Kitchen", page_icon="🧊", layout="wide")
 
+# --- DB BOOTSTRAP ---
+# kitchen.db is not in git, so on a fresh deploy (or fresh container) create the
+# tables and fill them with demo data if the inventory is empty.
+from database import init_db
+from seed_data import seed_database
+
+@st.cache_resource
+def bootstrap_db():
+    init_db()
+    conn = sqlite3.connect('kitchen.db')
+    try:
+        empty = conn.execute('SELECT COUNT(*) FROM inventory').fetchone()[0] == 0
+    finally:
+        conn.close()
+    if empty:
+        seed_database()
+
+bootstrap_db()
+
 # --- DB HELPER ---
 def run_query(query, params=(), is_select=True):
     conn = sqlite3.connect('kitchen.db', check_same_thread=False)
