@@ -1,1 +1,1 @@
-# office-kitchen-optimizer
+# kitchen-optimizer
