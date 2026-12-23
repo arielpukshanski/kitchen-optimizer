@@ -30,7 +30,7 @@ def show_home_page():
     c1, c2, c3 = st.columns(3)
     with c1:
         st.markdown("#### 📈 Understand")
-        st.write("Consumption trends, category mix and weekday patterns, with filters and "
+        st.write("Basket trends, category mix and how often each product is bought, with filters and "
                  "automatic insights computed from the data.")
     with c2:
         st.markdown("#### 🔮 Anticipate")
@@ -73,9 +73,10 @@ def show_home_page():
 
     st.subheader("About the data")
     st.info(
-        "The data in this demo is synthetic: 12 weeks of generated orders with per-product "
-        "trends and a weekday pattern. The recommendation is a statistical replenishment model "
-        "(rate of sale, trend adjustment, safety stock), with an Isolation Forest used only to "
-        "remove demand spikes. It is not a trained prediction model, and it has not been "
-        "back-tested on real purchases."
+        "The products come from my real weekly shopping list: staples that are in every order, "
+        "and occasional products that are not. The demo history (14 weekly orders) is synthetic, "
+        "generated around that list with realistic quantities, and the latest order is my real one. "
+        "The recommendation is a statistical replenishment model (rate of sale, trend adjustment, "
+        "safety stock), with an Isolation Forest used only to remove demand spikes. It is not a "
+        "trained prediction model, and it has not been back-tested on real purchases."
     )

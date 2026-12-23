@@ -2,6 +2,8 @@ import streamlit as st
 import plotly.express as px
 import pandas as pd
 
+from replenishment import STAPLE_SHARE
+
 def show_brand_header():
     st.markdown("""
         <style>
@@ -78,13 +80,16 @@ def show_insights_page(run_query):
     k1.metric("Units ordered", f"{units}",
               None if delta is None else f"{delta:+.0f}% vs previous period")
     k2.metric("Top product", by_item.index[0], f"{by_item.iloc[0] / units:.0%} of units", delta_color="off")
-    k3.metric("Order transactions", len(df))
-    k4.metric("Avg order size", f"{df['amount_ordered'].mean():.1f} units")
+    n_orders = df["date"].nunique()
+    k3.metric("Weekly orders", n_orders)
+    k4.metric("Products per order", f"{len(df) / n_orders:.1f}")
 
     # --- 4. AUTO INSIGHTS (computed from the filtered data) ---
     insights = []
-    by_dow = df.groupby(df["order_date"].dt.day_name())["amount_ordered"].sum()
-    insights.append(f"📅 **{by_dow.idxmax()}** is your busiest day ({by_dow.max() / units:.0%} of units).")
+    freq = (df.groupby("item_name")["date"].nunique() / n_orders).rename("freq")
+    n_staples = int((freq >= STAPLE_SHARE).sum())
+    insights.append(f"🧺 **{n_staples} staples** are in at least {STAPLE_SHARE:.0%} of orders; "
+                    f"the other **{len(freq) - n_staples} products** are bought occasionally.")
     weeks = df.set_index("order_date").groupby([pd.Grouper(freq="W"), "category"])["amount_ordered"].sum().unstack(fill_value=0)
     if len(weeks) >= 2:
         chg = (weeks.iloc[-1] - weeks.iloc[-2]).sort_values()
@@ -99,7 +104,12 @@ def show_insights_page(run_query):
     health = inventory.merge(weekly, left_on="item_name", right_index=True, how="left").fillna({"weekly_demand": 0})
     health["weeks_of_cover"] = health.apply(
         lambda r: r["current_qty"] / r["weekly_demand"] if r["weekly_demand"] > 0 else float("inf"), axis=1)
-    at_risk = health[(health["weeks_of_cover"] < 1.5) | (health["current_qty"] <= health["min_threshold"])]
+    health = health.merge(freq, left_on="item_name", right_index=True, how="left").fillna({"freq": 0})
+    # only staples can "run out": an occasional product being absent is normal
+    health["status"] = health.apply(
+        lambda r: "Occasional" if r["freq"] < STAPLE_SHARE else
+        ("Restock" if (r["weeks_of_cover"] < 1.5 or r["current_qty"] <= r["min_threshold"]) else "OK"), axis=1)
+    at_risk = health[health["status"] == "Restock"]
     if not at_risk.empty:
         names = ", ".join(at_risk.sort_values("weeks_of_cover")["item_name"].head(3))
         insights.append(f"⚠️ **Restock soon:** {names}.")
@@ -117,18 +127,19 @@ def show_insights_page(run_query):
         st.subheader("Weekly consumption by category")
         st.plotly_chart(fig, width="stretch")
 
-        daily = df.groupby("date")["amount_ordered"].sum().reset_index()
-        daily["7-day average"] = daily["amount_ordered"].rolling(7, min_periods=1).mean()
-        fig2 = px.line(daily, x="date", y=["amount_ordered", "7-day average"], markers=True,
-                       labels={"value": "Units", "date": "Date", "variable": ""})
-        st.subheader("Daily consumption")
+        basket = df.groupby("date").agg(Units=("amount_ordered", "sum"),
+                                        Products=("item_name", "nunique")).reset_index()
+        basket["4-order average (units)"] = basket["Units"].rolling(4, min_periods=1).mean()
+        fig2 = px.line(basket, x="date", y=["Units", "Products", "4-order average (units)"], markers=True,
+                       labels={"value": "", "date": "Order date", "variable": ""})
+        st.subheader("Basket size per weekly order")
         st.plotly_chart(fig2, width="stretch")
 
     with t2:
         c1, c2 = st.columns(2)
         with c1:
-            st.subheader("Top products")
-            top = by_item.reset_index()
+            st.subheader("Top 15 products")
+            top = by_item.head(15).reset_index()
             st.plotly_chart(px.bar(top, x="amount_ordered", y="item_name", orientation="h",
                                    color="amount_ordered", color_continuous_scale="Blues",
                                    labels={"amount_ordered": "Units", "item_name": ""})
@@ -145,26 +156,35 @@ def show_insights_page(run_query):
                      .style.format({"cumulative share": "{:.0%}"}), width="stretch", hide_index=True)
 
     with t3:
-        order = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-        heat = (df.assign(day=df["order_date"].dt.day_name())
-                .pivot_table(index="category", columns="day", values="amount_ordered", aggfunc="sum", fill_value=0)
-                .reindex(columns=[d for d in order if d in set(df["order_date"].dt.day_name())]))
-        st.subheader("When does each category get ordered?")
+        st.subheader("How often is each product in the weekly order?")
+        st.caption(f"Staples are in at least {STAPLE_SHARE:.0%} of orders. Everything else is occasional.")
+        f = freq.reset_index().rename(columns={"item_name": "Product", "freq": "Share of orders"})
+        f["Type"] = f["Share of orders"].apply(lambda v: "Staple" if v >= STAPLE_SHARE else "Occasional")
+        st.plotly_chart(px.bar(f.sort_values("Share of orders"), x="Share of orders", y="Product", orientation="h",
+                               color="Type", color_discrete_map={"Staple": "#1E3A8A", "Occasional": "#93C5FD"},
+                               height=max(400, 20 * len(f))).update_layout(xaxis_tickformat=".0%"),
+                        width="stretch")
+
+        st.subheader("Units per category, order by order")
+        heat = df.pivot_table(index="category", columns=df["date"].dt.strftime("%d %b"),
+                              values="amount_ordered", aggfunc="sum", fill_value=0)
+        heat = heat[sorted(heat.columns, key=lambda c: pd.to_datetime(c + " 2000", format="%d %b %Y"))]
         st.plotly_chart(px.imshow(heat, text_auto=True, color_continuous_scale="Blues", aspect="auto",
                                   labels={"x": "", "y": "", "color": "Units"}), width="stretch")
 
     with t4:
         st.subheader("Weeks of cover per product")
         st.caption("Current stock divided by average weekly demand in the selected period. "
-                   "Red = below 1.5 weeks or at/under the minimum threshold.")
+                   "Red = a staple below 1.5 weeks or at/under its minimum. Grey = occasional products, "
+                   "which are not expected to be in stock all the time.")
         h = health.copy()
-        h["status"] = h.apply(lambda r: "Restock" if (r["weeks_of_cover"] < 1.5 or r["current_qty"] <= r["min_threshold"]) else "OK", axis=1)
         h["cover"] = h["weeks_of_cover"].replace(float("inf"), 12).clip(upper=12)
         st.plotly_chart(px.bar(h.sort_values("cover"), x="cover", y="item_name", orientation="h", color="status",
-                               color_discrete_map={"Restock": "#DC2626", "OK": "#1E3A8A"},
-                               labels={"cover": "Weeks of cover (capped at 12)", "item_name": ""}),
+                               color_discrete_map={"Restock": "#DC2626", "OK": "#1E3A8A", "Occasional": "#CBD5E1"},
+                               labels={"cover": "Weeks of cover (capped at 12)", "item_name": ""},
+                               height=max(400, 20 * len(h))),
                         width="stretch")
-        st.dataframe(h[["item_name", "category", "current_qty", "min_threshold", "weekly_demand", "weeks_of_cover", "status"]]
+        st.dataframe(h[["item_name", "category", "current_qty", "min_threshold", "weekly_demand", "weeks_of_cover", "freq", "status"]]
                      .rename(columns=lambda c: c.replace("_", " ").title())
-                     .style.format({"Weekly Demand": "{:.1f}", "Weeks Of Cover": "{:.1f}"}),
+                     .style.format({"Weekly Demand": "{:.1f}", "Weeks Of Cover": "{:.1f}", "Freq": "{:.0%}"}),
                      width="stretch", hide_index=True)
