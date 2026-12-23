@@ -45,7 +45,7 @@ def show_home_page():
     st.write(
         "The app includes a forecasting model that recommends what to buy, and how much, in my "
         "next shopping order. It is based on my hands-on experience with demand forecasting and "
-        "replenishment, and works in four steps:"
+        "replenishment, and works in three steps:"
     )
     st.markdown(
         "1. **Target stock per product**, from the highest-priority source available: a special "
@@ -53,9 +53,7 @@ def show_home_page():
         "(10-week lookback, recent weeks weighted more) or a baseline from history, with demand "
         "spikes removed by an Isolation Forest.\n"
         "2. **Need** = target minus the stock I have.\n"
-        "3. **Rounded to whole packages**, using a low-package threshold to decide when a partial "
-        "package rounds up.\n"
-        "4. **Weekly rhythm:** I order once a week, on Sunday, so the target covers the days until "
+        "3. **Weekly rhythm:** I order once a week, on Sunday, so the target covers the days until "
         "the following delivery."
     )
     st.caption("See it live on the **Orders & Recommendation** page.")
