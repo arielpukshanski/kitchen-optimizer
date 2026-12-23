@@ -42,7 +42,7 @@ def show_orders_page(run_query):
         sensitivity = s1.slider("Shortage vs surplus", 0.0, 1.0, 0.6, 0.05,
                                 help="Left: avoid overstocking. Right: avoid running out. "
                                      "Sets how much safety stock is added to each target.")
-        lpt_share = s2.slider("Round-up threshold (share of a package)", 0.0, 1.0, 0.3, 0.05,
+        lpt_share = s2.slider("Round-up threshold (share of a package)", 0.0, 1.0, 0.5, 0.05,
                               help="A partial package is rounded up only if the leftover "
                                    "is bigger than this share of the package.")
 
@@ -50,7 +50,7 @@ def show_orders_page(run_query):
         if "events_base" not in st.session_state:
             example_day = order_day + datetime.timedelta(days=LEAD_DAYS + 3)
             st.session_state["events_base"] = pd.DataFrame(
-                [{"Date": example_day, "Event": "Friends over", "Product": "Soda Water", "Extra units": 24}])
+                [{"Date": example_day, "Event": "Friends over", "Product": "Chicken Breast (kg)", "Extra units": 2}])
         with st.expander("🎉 Special events (hosting friends, birthdays...)"):
             st.caption("Add extra units for events that fall inside the coming order cycle. "
                        "They override the statistical target.")
@@ -82,8 +82,9 @@ def show_orders_page(run_query):
         m1.metric("Products to order", len(to_order))
         m2.metric("Total units", int(to_order["Order qty"].sum()))
 
-        st.dataframe(rec.drop(columns=["id", "Category"]).sort_values("Order qty", ascending=False),
-                     width="stretch", hide_index=True)
+        shown = rec.drop(columns=["id", "Category"]).sort_values(["Order qty", "In orders"], ascending=False)
+        shown["In orders"] = shown["In orders"].map("{:.0%}".format)
+        st.dataframe(shown, width="stretch", hide_index=True)
 
         if not to_order.empty:
             if st.button("Confirm & Log Order", type="primary"):
