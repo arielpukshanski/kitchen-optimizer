@@ -23,7 +23,7 @@ def show_inventory_page(run_query):
     with st.expander("➕ Add New Item"):
         c1, c2, c3 = st.columns(3)
         with c1: name = st.text_input("Item Name")
-        with c2: cat = st.selectbox("Category", ["Dairy", "Snacks", "Drinks", "Veggies", "Other"])
+        with c2: cat = st.selectbox("Category", ["Vegetables", "Fruit", "Dairy & Eggs", "Protein", "Pantry", "Frozen", "Household", "Other"])
         with c3: thresh = st.number_input("Min Level", min_value=1, value=5)
         
         if st.button("Save Item"):

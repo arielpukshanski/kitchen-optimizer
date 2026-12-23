@@ -3,6 +3,7 @@ import sqlite3
 import pandas as pd
 import os
 
+from home import show_home_page
 from inventory import show_inventory_page
 from orders import show_orders_page
 from insights import show_insights_page
@@ -52,12 +53,14 @@ with st.sidebar:
         st.image("logo.png", width=120)
     st.title("Refrige HQ")
     st.write("---")
-    page = st.radio("Navigate to:", ["Insights", "Inventory", "Orders"], key="main_nav_menu")
+    page = st.radio("Navigate to:", ["Home", "Orders & Recommendation", "Insights", "Inventory"], key="main_nav_menu")
 
 # --- ROUTING ---
-if page == "Inventory":
+if page == "Home":
+    show_home_page()
+elif page == "Inventory":
     show_inventory_page(run_query)
-elif page == "Orders":
+elif page == "Orders & Recommendation":
     show_orders_page(run_query)
 elif page == "Insights":
     show_insights_page(run_query)
