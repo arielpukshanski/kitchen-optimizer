@@ -53,14 +53,14 @@ with st.sidebar:
         st.image("logo.png", width=120)
     st.title("Refrige HQ")
     st.write("---")
-    page = st.radio("Navigate to:", ["Home", "Insights", "Inventory", "Orders"], key="main_nav_menu")
+    page = st.radio("Navigate to:", ["Home", "Orders & Recommendation", "Insights", "Inventory"], key="main_nav_menu")
 
 # --- ROUTING ---
 if page == "Home":
     show_home_page()
 elif page == "Inventory":
     show_inventory_page(run_query)
-elif page == "Orders":
+elif page == "Orders & Recommendation":
     show_orders_page(run_query)
 elif page == "Insights":
     show_insights_page(run_query)

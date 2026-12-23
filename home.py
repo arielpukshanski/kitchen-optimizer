@@ -50,23 +50,16 @@ def show_home_page():
     st.markdown(
         "1. **Target stock per product**, from the highest-priority source available: a special "
         "event (hosting friends, a birthday), a trend-adjusted target, a rate-of-sale target "
-        "(12-week lookback, recent weeks weighted more) or a baseline from history, with demand "
+        "(10-week lookback, recent weeks weighted more) or a baseline from history, with demand "
         "spikes removed by an Isolation Forest.\n"
-        "2. **Need** = target minus what I have (stock plus what is already on its way).\n"
+        "2. **Need** = target minus the stock I have.\n"
         "3. **Rounded to whole packages**, using a low-package threshold to decide when a partial "
         "package rounds up.\n"
         "4. **Weekly rhythm:** I order once a week, on Sunday, so the target covers the days until "
         "the following delivery."
     )
-    st.caption("See it live on the **Orders** page.")
+    st.caption("See it live on the **Orders & Recommendation** page.")
 
-    st.subheader("If you only have two minutes")
-    st.markdown(
-        "1. Open **Insights** and play with the filters (dates, categories, products).\n"
-        "2. Check the **Stock health** tab to see what the app suggests restocking.\n"
-        "3. Open **Orders** to see next Sunday's recommended basket, add a special event and watch "
-        "the numbers change."
-    )
     b1, b2, _ = st.columns([1, 1, 3])
     b1.button("Open the dashboard →", type="primary", on_click=_go_to, args=("Insights",))
     b2.link_button("View the code on GitHub", GITHUB_URL)

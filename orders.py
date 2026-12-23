@@ -63,21 +63,18 @@ def show_orders_page(run_query):
                     "Extra units": st.column_config.NumberColumn("Extra units", min_value=0, step=1),
                 })
 
-        # Assumptions: what is already on its way, and how each product is packaged
-        assumptions_base = pd.DataFrame({
+        # Packaging: how many units each product comes in
+        packs_base = pd.DataFrame({
             "Product": inv_df["item_name"],
-            "In transit": 0,
             "Pack size": [DEFAULT_PACK_SIZES.get(n, 1) for n in inv_df["item_name"]],
         })
-        with st.expander("📦 Packaging and in-transit stock"):
-            assumptions = st.data_editor(assumptions_base, hide_index=True, key="assumptions_editor",
-                                         width="stretch", disabled=["Product"],
-                                         column_config={"In transit": st.column_config.NumberColumn(min_value=0, step=1),
-                                                        "Pack size": st.column_config.NumberColumn(min_value=1, step=1)})
-        in_transit = dict(zip(assumptions["Product"], assumptions["In transit"].fillna(0).astype(int)))
-        pack_sizes = dict(zip(assumptions["Product"], assumptions["Pack size"].fillna(1).astype(int)))
+        with st.expander("📦 Packaging"):
+            packs = st.data_editor(packs_base, hide_index=True, key="packs_editor",
+                                   width="stretch", disabled=["Product"],
+                                   column_config={"Pack size": st.column_config.NumberColumn(min_value=1, step=1)})
+        pack_sizes = dict(zip(packs["Product"], packs["Pack size"].fillna(1).astype(int)))
 
-        rec, order_day = build_recommendation(inv_df, hist_df, events, in_transit, pack_sizes,
+        rec, order_day = build_recommendation(inv_df, hist_df, events, pack_sizes,
                                               sensitivity=sensitivity, lpt_share=lpt_share)
         to_order = rec[rec["Order qty"] > 0].copy()
 
@@ -110,12 +107,12 @@ def show_orders_page(run_query):
                 "- *Initial:* average daily demand over history, with demand spikes removed by an "
                 "Isolation Forest, times the days the stock must last (order cycle + delivery lead time), "
                 "plus safety stock set by the shortage-vs-surplus slider.\n"
-                "- *Rate of sale:* 12-week lookback, spikes smoothed, recent weeks weighted more, "
+                "- *Rate of sale:* 10-week lookback, spikes smoothed, recent weeks weighted more, "
                 "divided by the days the product was actually available.\n"
                 "- *Trend-adjusted:* the rate-of-sale target nudged up or down (within -20% / +30%) "
                 "by recent demand vs the weeks before.\n"
                 "- *Special event:* extra units added when an event falls inside the coming cycle.\n\n"
-                "**2. Need** = max(target - (stock + in transit), 0).\n\n"
+                "**2. Need** = max(target - stock on the shelf, 0).\n\n"
                 "**3. Round to whole packages.** A partial package is rounded up only when the "
                 "leftover is bigger than the round-up threshold.\n\n"
                 "**4. Weekly rhythm.** Orders are placed on Sunday and arrive the next day.")

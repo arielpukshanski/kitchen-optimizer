@@ -4,8 +4,7 @@ The question it answers: how many units of each product should I order on Sunday
 
 1. Work out a TARGET stock level per product (several candidate sources, the
    highest-priority one that exists wins).
-2. Position  = stock on the shelf + stock already on its way.
-   Need      = max(target - position, 0)
+2. Need = max(target - stock on the shelf, 0)
 3. Round the need to whole packages, using a low-package threshold (LPT):
    a partial package is rounded up only if the leftover is bigger than the threshold.
 4. Orders are placed once a week, on Sunday.
@@ -23,7 +22,7 @@ ORDER_WEEKDAY = 6          # Sunday (Monday = 0)
 ORDER_CYCLE_DAYS = 7       # one order per week
 LEAD_DAYS = 1              # days between ordering and the goods arriving
 HORIZON_DAYS = ORDER_CYCLE_DAYS + LEAD_DAYS   # stock must last until the NEXT delivery
-SOS_LOOKBACK_WEEKS = 12
+SOS_LOOKBACK_WEEKS = 10
 RECENCY_DECAY = 0.85       # each older week counts 15% less
 MIN_DAYS_FOR_OUTLIERS = 30
 MIN_WEEKS_FOR_TREND = 8
@@ -66,7 +65,7 @@ def initial_target(series, z):
 
 
 def rate_of_sale_target(series, z):
-    """How fast it sells: 12-week lookback, spikes smoothed, recent weeks weighted
+    """How fast it sells: 10-week lookback, spikes smoothed, recent weeks weighted
     more, and divided by the days the item was actually available."""
     first_day = series[series > 0].index.min()
     if pd.isna(first_day):
@@ -114,7 +113,7 @@ def round_to_packages(need, pack, lpt_share):
     return int(full * pack)
 
 
-def build_recommendation(inventory, orders, events, in_transit, pack_sizes,
+def build_recommendation(inventory, orders, events, pack_sizes,
                          sensitivity=0.6, lpt_share=0.3, today=None):
     """One row per product, with the target, where it came from, and the order quantity."""
     today = today or date.today()
@@ -160,13 +159,11 @@ def build_recommendation(inventory, orders, events, in_transit, pack_sizes,
             source = f"Special event (+{extra})"
 
         target = max(target, 0)
-        transit = int(in_transit.get(item, 0))
-        position = int(inv["current_qty"]) + transit
-        need = max(target - position, 0)
+        need = max(target - int(inv["current_qty"]), 0)
         pack = int(pack_sizes.get(item, 1))
         rows.append({
             "id": inv["id"], "Product": item, "Category": inv["category"],
-            "Stock": int(inv["current_qty"]), "In transit": transit,
+            "Stock": int(inv["current_qty"]),
             "Target": round(target, 1), "Target source": source,
             "Need": round(need, 1), "Pack size": pack,
             "Order qty": round_to_packages(need, pack, lpt_share),
